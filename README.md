@@ -74,20 +74,25 @@ Variáveis do `backend/.env`:
 | `CORS_ORIGINS` | Endereços do frontend que podem acessar a API, separados por vírgula |
 | `AZURE_SPEECH_KEY` | Chave do recurso Speech do Azure |
 | `AZURE_SPEECH_REGION` | Região do recurso Speech (ex.: `eastus`) |
-| `JWT_SECRET` | Chave secreta usada para assinar e validar os tokens JWT |
+| `JWT_SECRET` | Chave secreta usada para assinar e validar os tokens JWT. Gere uma com `python -c "import secrets; print(secrets.token_hex(32))"` |
 
-Sem a chave do Azure, a API funciona, mas a rota de avaliação responde 503.
+Sem a chave do Azure, a API funciona, mas a rota de avaliação responde 503. Sem o `JWT_SECRET`, a API não inicia.
+
+Usuários de teste (senha `1234`): `ana` e `pedro` (alunos) e `carla` (professora).
 
 Rotas:
 
-| Método | Rota | Descrição |
-|---|---|---|
-| GET | `/historias` | Lista as histórias |
-| GET | `/historias/{id}` | Uma história com as frases |
-| POST | `/historias` | Cadastra uma história |
-| POST | `/historias/{id}/frases/{id}/avaliacao` | Avalia a pronúncia de uma frase (áudio WAV, 16 kHz, 16 bits, mono, até 30 s) |
-| GET | `/tentativas` | Lista as práticas registradas |
-| POST | `/tentativas` | Registra uma prática |
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| POST | `/auth/login` | Livre | Recebe usuário e senha e devolve o token JWT |
+| GET | `/historias` | Livre | Lista as histórias |
+| GET | `/historias/{id}` | Livre | Uma história com as frases |
+| POST | `/historias` | Professor | Cadastra uma história |
+| POST | `/historias/{id}/frases/{id}/avaliacao` | Logado | Avalia a pronúncia de uma frase (áudio WAV, 16 kHz, 16 bits, mono, até 30 s) |
+| GET | `/tentativas` | Professor | Lista as práticas registradas |
+| POST | `/tentativas` | Aluno | Registra uma prática |
+
+As rotas protegidas recebem o token no cabeçalho `Authorization: Bearer <token>`. No `/docs`, o botão **Authorize** faz o login e envia o token nas rotas.
 
 Nesta etapa os dados ficam em memória e voltam ao estado inicial quando a API reinicia.
 
