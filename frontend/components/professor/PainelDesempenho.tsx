@@ -72,7 +72,6 @@ export default function PainelDesempenho() {
 
   return (
     <section aria-label="Desempenho dos alunos">
-      {/* Resumo de métricas da turma */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border-2 border-madeira/30 bg-papel p-4 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Práticas registradas</p>
@@ -105,7 +104,6 @@ export default function PainelDesempenho() {
         </div>
       </div>
 
-      {/* Filtros rápidos e botão de atualização */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="filtro-aluno" className="shrink-0 font-bold text-lousa">
@@ -154,7 +152,6 @@ export default function PainelDesempenho() {
         </div>
       </div>
 
-      {/* Estados de carregamento, erro ou listagem de tentativas */}
       {erroTentativas ? (
         <div className="flex flex-col items-start gap-3">
           <Alerta tipo="erro">{erroTentativas}</Alerta>

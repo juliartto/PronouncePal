@@ -50,6 +50,5 @@ export interface TentativaPratica {
 export interface NovaHistoriaInput {
   titulo: string;
   nivel: Nivel;
-  autor?: string;
   frases: { texto: string; praticar: boolean }[];
 }

@@ -5,20 +5,8 @@ export async function listar(): Promise<Historia[]> {
   return requisitar<Historia[]>("/historias");
 }
 
-export async function buscarPorId(id: number): Promise<Historia> {
-  return requisitar<Historia>(`/historias/${id}`);
-}
-
 export async function criar(dados: NovaHistoriaInput, token: string): Promise<Historia> {
-  return requisitar<Historia>("/historias", {
-    metodo: "POST",
-    token,
-    corpo: {
-      titulo: dados.titulo,
-      nivel: dados.nivel,
-      frases: dados.frases,
-    },
-  });
+  return requisitar<Historia>("/historias", { metodo: "POST", token, corpo: dados });
 }
 
 export async function avaliarPronuncia(
@@ -39,7 +27,6 @@ export async function avaliarPronuncia(
 
 export const historiasService = {
   listar,
-  buscarPorId,
   criar,
   avaliarPronuncia,
 };

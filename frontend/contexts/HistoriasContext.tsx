@@ -23,49 +23,35 @@ interface HistoriasContextValor {
 const HistoriasContext = createContext<HistoriasContextValor | null>(null);
 
 export function HistoriasProvider({ children }: { children: React.ReactNode }) {
-  const { token, usuario } = useAuth();
+  const { token } = useAuth();
 
   const [historias, setHistorias] = useState<Historia[]>([]);
   const [carregandoHistorias, setCarregandoHistorias] = useState(true);
   const [erroHistorias, setErroHistorias] = useState<string | null>(null);
 
   const [tentativas, setTentativas] = useState<TentativaPratica[]>([]);
-  const [carregandoTentativas, setCarregandoTentativas] = useState(false);
+  const [carregandoTentativas, setCarregandoTentativas] = useState(true);
   const [erroTentativas, setErroTentativas] = useState<string | null>(null);
 
-  const recarregarHistorias = useCallback(async () => {
-    setCarregandoHistorias(true);
-    setErroHistorias(null);
-    try {
-      const lista = await historiasService.listar();
-      setHistorias(lista);
-    } catch (erro) {
-      setErroHistorias(erro instanceof Error ? erro.message : "Erro ao carregar histórias.");
-    } finally {
-      setCarregandoHistorias(false);
-    }
-  }, []);
+  const buscarHistorias = useCallback(
+    () =>
+      historiasService
+        .listar()
+        .then(setHistorias)
+        .catch((erro) => setErroHistorias(erro instanceof Error ? erro.message : "Erro ao carregar histórias."))
+        .finally(() => setCarregandoHistorias(false)),
+    [],
+  );
 
   useEffect(() => {
-    let ativo = true;
-    historiasService
-      .listar()
-      .then((lista) => {
-        if (ativo) {
-          setHistorias(lista);
-          setErroHistorias(null);
-        }
-      })
-      .catch((erro) => {
-        if (ativo) setErroHistorias(erro instanceof Error ? erro.message : "Erro ao carregar histórias.");
-      })
-      .finally(() => {
-        if (ativo) setCarregandoHistorias(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, []);
+    buscarHistorias();
+  }, [buscarHistorias]);
+
+  async function recarregarHistorias() {
+    setCarregandoHistorias(true);
+    setErroHistorias(null);
+    await buscarHistorias();
+  }
 
   const carregarTentativas = useCallback(async () => {
     if (!token) return;
@@ -80,28 +66,6 @@ export function HistoriasProvider({ children }: { children: React.ReactNode }) {
       setCarregandoTentativas(false);
     }
   }, [token]);
-
-  useEffect(() => {
-    if (!token || usuario?.papel !== "professor") return;
-    let ativo = true;
-    tentativasService
-      .listar(token)
-      .then((lista) => {
-        if (ativo) {
-          setTentativas(lista);
-          setErroTentativas(null);
-        }
-      })
-      .catch((erro) => {
-        if (ativo) setErroTentativas(erro instanceof Error ? erro.message : "Erro ao carregar tentativas.");
-      })
-      .finally(() => {
-        if (ativo) setCarregandoTentativas(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [token, usuario?.papel]);
 
   function buscarPorId(id: number): Historia | undefined {
     return historias.find((h) => h.id === id);

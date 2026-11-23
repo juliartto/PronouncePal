@@ -29,19 +29,17 @@ export default function ItemFrasePratica({
   const [avaliando, setAvaliando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const desmontadoRef = useRef(false);
+  const gravadorRef = useRef<MediaRecorder | null>(null);
 
+  // Se a prática for fechada no meio da gravação, desliga o microfone sem enviar o áudio
   useEffect(() => {
-    desmontadoRef.current = false;
     return () => {
-      desmontadoRef.current = true;
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-        mediaRecorderRef.current.stop();
+      const gravador = gravadorRef.current;
+      if (gravador?.state === "recording") {
+        gravador.onstop = null;
+        gravador.stop();
+        gravador.stream.getTracks().forEach((track) => track.stop());
       }
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
     };
   }, []);
 
@@ -54,75 +52,50 @@ export default function ItemFrasePratica({
     window.speechSynthesis.speak(fala);
   }
 
-  function pararGravacao() {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
-  }
-
   async function iniciarGravacao() {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setErro("Seu navegador não suporta gravação de áudio pelo microfone.");
+    window.speechSynthesis?.cancel();
+    setErro(null);
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setErro("Não foi possível acessar o microfone. Verifique a permissão de áudio no navegador.");
       return;
     }
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    const pedacos: Blob[] = [];
+    const gravador = new MediaRecorder(stream);
+    gravadorRef.current = gravador;
 
-    setErro(null);
+    gravador.ondataavailable = (evento) => pedacos.push(evento.data);
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
+    gravador.onstop = async () => {
+      stream.getTracks().forEach((track) => track.stop());
+      setGravando(false);
+      setAvaliando(true);
+      try {
+        const wav = await converterParaWav16kHzMono(new Blob(pedacos, { type: gravador.mimeType }));
+        onAvaliar(await historiasService.avaliarPronuncia(historiaId, frase.id, wav, token));
+      } catch (err) {
+        setErro(err instanceof Error ? err.message : "Erro ao avaliar a pronúncia.");
+      } finally {
+        setAvaliando(false);
+      }
+    };
 
-      const pedacos: BlobPart[] = [];
-      const gravador = new MediaRecorder(stream);
-      mediaRecorderRef.current = gravador;
+    gravador.start();
+    setGravando(true);
 
-      gravador.ondataavailable = (evento) => {
-        if (evento.data.size > 0) {
-          pedacos.push(evento.data);
-        }
-      };
-
-      gravador.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-
-        if (desmontadoRef.current) return;
-
-        setGravando(false);
-        setAvaliando(true);
-
-        try {
-          const blobBruto = new Blob(pedacos, { type: gravador.mimeType || "audio/webm" });
-          const arquivoWav = await converterParaWav16kHzMono(blobBruto);
-          const avaliacao = await historiasService.avaliarPronuncia(historiaId, frase.id, arquivoWav, token);
-          if (!desmontadoRef.current) {
-            onAvaliar(avaliacao);
-          }
-        } catch (err) {
-          if (!desmontadoRef.current) {
-            setErro(err instanceof Error ? err.message : "Erro ao avaliar a pronúncia.");
-          }
-        } finally {
-          if (!desmontadoRef.current) {
-            setAvaliando(false);
-          }
-        }
-      };
-
-      gravador.start();
-      setGravando(true);
-    } catch {
-      setErro("Não foi possível acessar o microfone. Verifique a permissão de áudio no navegador.");
-    }
+    // Para antes do limite de 30 segundos que o Azure aceita
+    setTimeout(() => {
+      if (gravador.state === "recording") gravador.stop();
+    }, 25000);
   }
 
   function alternarGravacao() {
     if (gravando) {
-      pararGravacao();
+      gravadorRef.current?.stop();
     } else {
       void iniciarGravacao();
     }

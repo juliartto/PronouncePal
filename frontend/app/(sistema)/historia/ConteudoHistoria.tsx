@@ -9,21 +9,13 @@ import Alerta from "@/components/ui/Alerta";
 import Botao from "@/components/ui/Botao";
 import { IconeAltoFalante, IconeMicrofone, IconeVoltar } from "@/components/ui/Icones";
 import { useHistorias } from "@/contexts/HistoriasContext";
-import { historiasService } from "@/services/historias";
-import type { Historia } from "@/types";
 
 export default function ConteudoHistoria() {
   const id = Number(useSearchParams().get("id"));
   const { buscarPorId, carregandoHistorias, erroHistorias } = useHistorias();
   const [lendo, setLendo] = useState(false);
   const [praticando, setPraticando] = useState(false);
-  const [resultadoBusca, setResultadoBusca] = useState<{
-    idBuscado: number;
-    historia: Historia | null;
-    erro: string | null;
-  } | null>(null);
-
-  const historiaDoContexto = buscarPorId(id);
+  const historia = buscarPorId(id);
 
   useEffect(() => {
     return () => {
@@ -33,36 +25,7 @@ export default function ConteudoHistoria() {
     };
   }, []);
 
-  useEffect(() => {
-    if (carregandoHistorias || historiaDoContexto || !Number.isFinite(id) || id <= 0) return;
-
-    let ativo = true;
-    historiasService
-      .buscarPorId(id)
-      .then((encontrada) => {
-        if (ativo) setResultadoBusca({ idBuscado: id, historia: encontrada, erro: null });
-      })
-      .catch((erro) => {
-        if (ativo) {
-          setResultadoBusca({
-            idBuscado: id,
-            historia: null,
-            erro: erro instanceof Error ? erro.message : "História não encontrada.",
-          });
-        }
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, [id, carregandoHistorias, historiaDoContexto]);
-
-  const historia = historiaDoContexto ?? (resultadoBusca?.idBuscado === id ? resultadoBusca.historia : null);
-  const buscandoIndividual =
-    !carregandoHistorias && !historiaDoContexto && Number.isFinite(id) && id > 0 && resultadoBusca?.idBuscado !== id;
-  const erroFinal = resultadoBusca?.idBuscado === id ? resultadoBusca.erro : erroHistorias;
-
-  if ((carregandoHistorias || buscandoIndividual) && !historia) {
+  if (carregandoHistorias) {
     return (
       <p className="rounded-lg bg-papel p-8 text-center font-giz text-2xl text-lousa">
         Carregando história...
@@ -73,7 +36,7 @@ export default function ConteudoHistoria() {
   if (!historia) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-        <Alerta tipo="erro">{erroFinal ?? "História não encontrada."}</Alerta>
+        <Alerta tipo="erro">{erroHistorias ?? "História não encontrada."}</Alerta>
         <Link href="/inicio" className="font-bold text-lousa underline">
           Voltar para as histórias
         </Link>
