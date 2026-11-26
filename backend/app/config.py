@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     # Origens liberadas no CORS, separadas por vírgula
     cors_origins: str = "http://localhost:3000"
 
+    # Sem DATABASE_URL, usa um arquivo SQLite local
+    database_url: str = "sqlite:///pronouncepal.db"
+
     azure_speech_key: str = ""
     azure_speech_region: str = "eastus"
 
