@@ -21,6 +21,7 @@ As aulas de inglês têm pouco tempo para a prática da fala. Com turmas grandes
 - Ver a nota, as palavras pronunciadas de forma incorreta e uma dica
 
 **Professor**
+- Cadastrar alunos, que recebem do professor o usuário e a senha
 - Cadastrar uma história, que é dividida em frases automaticamente
 - Escolher quais frases os alunos vão praticar
 - Acompanhar o desempenho dos alunos (notas e palavras com mais erro)
@@ -92,6 +93,8 @@ Rotas:
 | POST | `/historias/{id}/frases/{id}/avaliacao` | Logado | Avalia a pronúncia de uma frase (áudio WAV, 16 kHz, 16 bits, mono, até 30 s) |
 | GET | `/tentativas` | Professor | Lista as práticas registradas |
 | POST | `/tentativas` | Aluno | Registra uma prática |
+| GET | `/usuarios/alunos` | Professor | Lista os alunos |
+| POST | `/usuarios/alunos` | Professor | Cadastra um aluno (nome, usuário e senha de pelo menos 6 caracteres; responde 409 se o usuário já existir) |
 
 As rotas protegidas recebem o token no cabeçalho `Authorization: Bearer <token>`. No `/docs`, o botão **Authorize** faz o login e envia o token nas rotas.
 

@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.dados import popular_banco
-from app.routers import auth, avaliacoes, historias, tentativas
+from app.routers import auth, avaliacoes, historias, tentativas, usuarios
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(historias.router)
 app.include_router(tentativas.router)
 app.include_router(avaliacoes.router)
+app.include_router(usuarios.router)
 
 
 @app.get("/health")

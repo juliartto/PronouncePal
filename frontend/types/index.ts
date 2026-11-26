@@ -9,6 +9,12 @@ export interface Usuario {
   papel: Papel;
 }
 
+export interface NovoAlunoInput {
+  nome: string;
+  usuario: string;
+  senha: string;
+}
+
 export interface Frase {
   id: number;
   texto: string;
