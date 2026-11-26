@@ -2,7 +2,7 @@
 
 Sistema web para alunos da educação básica praticarem a oralidade em inglês. O professor cadastra pequenas histórias, o aluno ouve a leitura, grava a própria voz lendo as frases e recebe um feedback de pronúncia gerado por IA.
 
-Trabalho final da disciplina de Desenvolvimento Web (UTFPR).
+Trabalho final da disciplina de Desenvolvimento de Aplicações Web (UTFPR).
 
 **Site:** https://pronounce-pal.vercel.app
 
