@@ -75,10 +75,11 @@ Variáveis do `backend/.env`:
 | `AZURE_SPEECH_KEY` | Chave do recurso Speech do Azure |
 | `AZURE_SPEECH_REGION` | Região do recurso Speech (ex.: `eastus`) |
 | `JWT_SECRET` | Chave secreta usada para assinar e validar os tokens JWT. Gere uma com `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `DATABASE_URL` | Endereço do banco. Localmente pode ser o arquivo SQLite `sqlite:///pronouncepal.db`; em produção, o endereço do PostgreSQL |
 
 Sem a chave do Azure, a API funciona, mas a rota de avaliação responde 503. Sem o `JWT_SECRET`, a API não inicia.
 
-Usuários de teste (senha `1234`): `ana` e `pedro` (alunos) e `carla` (professora).
+Na primeira vez que a API sobe, ela cria as tabelas e cadastra as histórias e os usuários de teste (senha `1234`): `ana` e `pedro` (alunos), `carla` e `marcos` (professores).
 
 Rotas:
 
@@ -94,14 +95,24 @@ Rotas:
 
 As rotas protegidas recebem o token no cabeçalho `Authorization: Bearer <token>`. No `/docs`, o botão **Authorize** faz o login e envia o token nas rotas.
 
-Nesta etapa os dados ficam em memória e voltam ao estado inicial quando a API reinicia.
+Banco de dados (tabelas definidas com SQLModel em `backend/app/modelos.py`):
+
+| Tabela | Guarda | Relações |
+|---|---|---|
+| `usuarios` | nome, login, papel e hash da senha | |
+| `historias` | título e nível | autor → `usuarios` |
+| `frases` | texto e se deve ser praticada | → `historias` |
+| `tentativas` | nota geral e data de uma prática | aluno → `usuarios`, → `historias` |
+| `resultados_frases` | nota, dica e palavras avaliadas de cada frase | → `tentativas`, → `frases` |
+
+Em produção, o banco é um PostgreSQL no [Neon](https://neon.tech), porque o disco do Render gratuito é apagado a cada reinício.
 
 Para publicar no Render, crie um Web Service com:
 
 - Root Directory: `backend`
 - Build Command: `pip install -r requirements.txt`
 - Start Command: `fastapi run app/main.py --port $PORT`
-- As variáveis de ambiente acima, com `CORS_ORIGINS` incluindo o endereço do site na Vercel
+- As variáveis de ambiente acima, com `CORS_ORIGINS` incluindo o endereço do site na Vercel e `DATABASE_URL` com o endereço do banco no Neon
 
 ### Frontend
 
