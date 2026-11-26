@@ -1,18 +1,8 @@
-from app.schemas.historia import Frase, Historia
-from app.schemas.tentativa import Tentativa
-from app.schemas.usuario import UsuarioComSenha
+from sqlmodel import Session, SQLModel, select
 
-# Nesta sprint os dados ficam em memória e voltam ao estado inicial quando a API reinicia
-
-# A senha de todos é 1234, guardada só como hash (argon2)
-usuarios = [
-    UsuarioComSenha(id=1, nome="Ana", usuario="ana", papel="aluno",
-                    senha_hash="$argon2id$v=19$m=65536,t=3,p=4$ZvbHJevr6aST18lXyhFm8Q$oF9O5lepko/qbYZH4hu05+d8gflsS+GLMz4vmA+UUJw"),
-    UsuarioComSenha(id=2, nome="Pedro", usuario="pedro", papel="aluno",
-                    senha_hash="$argon2id$v=19$m=65536,t=3,p=4$L897uYNKsndRCVT8SVz1HA$aF+M2JYyQtPb4keVJwNle4rpHZKgTeWLMpj4mny+GOk"),
-    UsuarioComSenha(id=3, nome="Profª Carla", usuario="carla", papel="professor",
-                    senha_hash="$argon2id$v=19$m=65536,t=3,p=4$G0nMCupTeH4e/wmTFUVFTA$3i3d5JOAUqaMfx7ejr/rqxnvrJrMZq2rldR/4KEHOrQ"),
-]
+from app.banco import engine
+from app.modelos import Frase, Historia, Usuario
+from app.seguranca import hash_senha
 
 _historias_iniciais = [
     ("The Little Red Hen", "Iniciante", "Profª Carla", [
@@ -54,13 +44,26 @@ _historias_iniciais = [
     ]),
 ]
 
-historias: list[Historia] = []
-tentativas: list[Tentativa] = []
 
-id_frase = 0
-for id_historia, (titulo, nivel, autor, frases) in enumerate(_historias_iniciais, start=1):
-    lista_frases = []
-    for texto, praticar in frases:
-        id_frase += 1
-        lista_frases.append(Frase(id=id_frase, texto=texto, praticar=praticar))
-    historias.append(Historia(id=id_historia, titulo=titulo, nivel=nivel, autor=autor, frases=lista_frases))
+def popular_banco():
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as sessao:
+        if sessao.exec(select(Usuario)).first():
+            return
+
+        # A senha de todos os usuários de teste é 1234
+        senha = hash_senha.hash("1234")
+        carla = Usuario(nome="Profª Carla", usuario="carla", papel="professor", senha_hash=senha)
+        marcos = Usuario(nome="Prof. Marcos", usuario="marcos", papel="professor", senha_hash=senha)
+        sessao.add(Usuario(nome="Ana", usuario="ana", papel="aluno", senha_hash=senha))
+        sessao.add(Usuario(nome="Pedro", usuario="pedro", papel="aluno", senha_hash=senha))
+
+        autores = {"Profª Carla": carla, "Prof. Marcos": marcos}
+        for titulo, nivel, autor, frases in _historias_iniciais:
+            sessao.add(Historia(
+                titulo=titulo,
+                nivel=nivel,
+                autor=autores[autor],
+                frases=[Frase(texto=texto, praticar=praticar) for texto, praticar in frases],
+            ))
+        sessao.commit()

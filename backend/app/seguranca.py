@@ -5,10 +5,11 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
+from sqlmodel import select
 
-from app import dados
+from app.banco import Sessao
 from app.config import settings
-from app.schemas.usuario import Usuario
+from app.modelos import Usuario
 
 hash_senha = PasswordHash.recommended()
 esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="auth/login")
@@ -19,7 +20,7 @@ def criar_token(usuario: Usuario) -> str:
     return jwt.encode({"sub": usuario.usuario, "exp": expira}, settings.jwt_secret, algorithm="HS256")
 
 
-def usuario_logado(token: Annotated[str, Depends(esquema_oauth2)]) -> Usuario:
+def usuario_logado(token: Annotated[str, Depends(esquema_oauth2)], sessao: Sessao) -> Usuario:
     erro = HTTPException(
         status.HTTP_401_UNAUTHORIZED,
         "Sessão inválida ou expirada. Entre novamente.",
@@ -29,7 +30,7 @@ def usuario_logado(token: Annotated[str, Depends(esquema_oauth2)]) -> Usuario:
         login = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])["sub"]
     except jwt.InvalidTokenError:
         raise erro
-    usuario = next((u for u in dados.usuarios if u.usuario == login), None)
+    usuario = sessao.exec(select(Usuario).where(Usuario.usuario == login)).first()
     if usuario is None:
         raise erro
     return usuario

@@ -36,7 +36,7 @@ export interface ResultadoFrase {
 }
 
 export interface TentativaPratica {
-  id: string;
+  id: number;
   alunoLogin: string;
   alunoNome: string;
   historiaId: number;

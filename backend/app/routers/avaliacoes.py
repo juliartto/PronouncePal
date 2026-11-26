@@ -2,6 +2,7 @@ import struct
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 
+from app.banco import Sessao
 from app.routers.historias import buscar_historia
 from app.schemas.avaliacao import ResultadoFrase
 from app.seguranca import usuario_logado
@@ -22,8 +23,8 @@ def eh_wav_aceito(audio: bytes) -> bool:
 
 
 @router.post("/historias/{historia_id}/frases/{frase_id}/avaliacao", dependencies=[Depends(usuario_logado)])
-async def avaliar_frase(historia_id: int, frase_id: int, audio: UploadFile) -> ResultadoFrase:
-    historia = buscar_historia(historia_id)
+async def avaliar_frase(historia_id: int, frase_id: int, audio: UploadFile, sessao: Sessao) -> ResultadoFrase:
+    historia = buscar_historia(sessao, historia_id)
     frase = next((f for f in historia.frases if f.id == frase_id), None)
     if frase is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Frase não encontrada nesta história.")

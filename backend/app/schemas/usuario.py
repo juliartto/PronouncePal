@@ -14,10 +14,6 @@ class Usuario(ModeloBase):
     papel: Papel
 
 
-class UsuarioComSenha(Usuario):
-    senha_hash: str
-
-
 # Fica em snake_case porque é o formato que o botão "Authorize" do /docs espera
 class Token(BaseModel):
     access_token: str

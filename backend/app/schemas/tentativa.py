@@ -11,7 +11,7 @@ class NovaTentativa(ModeloBase):
 
 
 class Tentativa(NovaTentativa):
-    id: str
+    id: int
     aluno_login: str
     aluno_nome: str
     historia_titulo: str

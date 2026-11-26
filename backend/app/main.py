@@ -1,10 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.dados import popular_banco
 from app.routers import auth, avaliacoes, historias, tentativas
 
-app = FastAPI(title="API PronouncePal")
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    popular_banco()
+    yield
+
+
+app = FastAPI(title="API PronouncePal", lifespan=ciclo_de_vida)
 
 app.add_middleware(
     CORSMiddleware,
