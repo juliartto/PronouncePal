@@ -45,6 +45,7 @@ A gravação do aluno é enviada para a API, que usa o serviço de avaliação d
 ```
 frontend/   site em Next.js
 backend/    API em FastAPI
+docs/       documentação do sistema e manual do usuário
 ```
 
 ## Como rodar
